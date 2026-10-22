@@ -127,6 +127,10 @@ class WeblateTranslationStatsSchema(BaseSchema):
     translated: int = 0
     # .../translations/<project>/<component>/<language>/
     url: str = ""
+    # Commit hashes of the translation file and its template; edits not yet
+    # committed change only `last_change`.
+    revision: str = ""
+    last_change: str | None = None
 
 
 class WeblateUserSchema(BaseSchema):

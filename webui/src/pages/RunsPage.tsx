@@ -134,6 +134,9 @@ function RunCard({ run }: { run: Run }) {
         {Object.keys(run.installed).length > 0 && (
           <Badge variant="secondary">{t("runs.installed", { count: Object.keys(run.installed).length })}</Badge>
         )}
+        {run.unchanged.length > 0 && (
+          <Badge variant="outline">{t("runs.unchanged", { count: run.unchanged.length })}</Badge>
+        )}
         {run.upload && (
           <Badge variant="secondary">
             {t("runs.uploaded", { uploaded: run.upload.uploaded, conflicts: run.upload.conflicts })}

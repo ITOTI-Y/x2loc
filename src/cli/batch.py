@@ -283,4 +283,5 @@ async def translate_item(
         "units_untranslated": record.progress.units_untranslated,
         "terms_added": record.progress.terms_added,
         "artifact": str(artifact) if artifact else None,
+        "fingerprint": record.artifact.fingerprint if record.artifact else None,
     }

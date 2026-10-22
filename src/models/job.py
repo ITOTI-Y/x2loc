@@ -101,6 +101,9 @@ class ArtifactSchema(BaseSchema):
     path: Path
     sha256: str
     bytes: int
+    # What the overlay was built from (`WorkshopPipeline.fingerprint`); None
+    # when it leaves units untranslated.
+    fingerprint: str | None = None
 
 
 class JobRecordSchema(BaseSchema):

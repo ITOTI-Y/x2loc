@@ -100,7 +100,7 @@ uv run x2loc local 1122974240 667104300
 
 `x2loc local` 从本机的创意工坊内容目录读取 mod，运行与 `batch` 相同的流水线。它需要 Weblate 和 LLM 接口，但不需要 SteamCMD、Steam 账号和 `service_token`。两个路径在 `[local]` 表中设置一次即可，也可以用 `--workshop-dir` 和 `--mods-dir` 传入。`Localization` 下没有 `.int` 文件的 mod 会被跳过。
 
-每个翻译好的 mod 都安装为独立的 mod `XComGame/Mods/x2loc_<创意工坊 id>_zh/`，其中包含生成的 `.chn` 文件和单独的 `.XComMod`。因此原 mod 的 Steam 更新不会覆盖汉化，再次运行则替换上一版。这些汉化 mod 需要在 mod 启动器中启用。覆盖压缩包和 `summary.json` 同时写入 `output/local/<UTC 时间戳>/`。该命令应在安装了游戏的电脑上运行，不在容器中运行。
+每个翻译好的 mod 都安装为独立的 mod `XComGame/Mods/x2loc_<创意工坊 id>_zh/`，其中包含生成的 `.chn` 文件和单独的 `.XComMod`。因此原 mod 的 Steam 更新不会覆盖汉化，再次运行则替换上一版。每个汉化 mod 的 `x2loc.json` 记录生成它所用内容的指纹，指纹由 mod 的本地化文件、Weblate 上各译文的状态、本地译文库的状态和译文优先级计算得出。每次运行先计算当前指纹并与之比较，两者一致时不下载译文，保留已安装的汉化，`summary.json` 中该 mod 的状态为 `unchanged`。仍有条目未翻译的汉化不记录指纹，每次运行都会重新生成。这些汉化 mod 需要在 mod 启动器中启用。覆盖压缩包和 `summary.json` 同时写入 `output/local/<UTC 时间戳>/`。该命令应在安装了游戏的电脑上运行，不在容器中运行。
 
 #### 没有 Weblate token 时
 

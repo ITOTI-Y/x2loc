@@ -187,6 +187,7 @@
     },
     "problem": {
       "no_localization": "No localization files",
+      "no_translatable_units": "No text to translate",
       "invalid_mod": "Broken mod files"
     },
     "installed": "Translation installed",
@@ -210,6 +211,8 @@
     "mods_other": "{{count}} mods",
     "installed_one": "{{count}} installed",
     "installed_other": "{{count}} installed",
+    "unchanged_one": "{{count}} unchanged",
+    "unchanged_other": "{{count}} unchanged",
     "uploaded": "{{uploaded}} uploaded, {{conflicts}} conflicts",
     "cancel": "Stop run",
     "preparing": "Parsing the mods' files…",

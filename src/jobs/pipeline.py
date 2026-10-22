@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -64,6 +66,9 @@ ERROR_CODES: Final[tuple[tuple[type[Exception], str], ...]] = (
 
 
 COMPONENT_NAME_MAX_LENGTH: Final[int] = 100
+# Part of every overlay fingerprint: raising it rebuilds every installed
+# overlay, as a change to how overlays are written requires.
+OVERLAY_FORMAT: Final[int] = 1
 # Translations that passed review, the only ones terms are mined from.
 MINED_KINDS: Final[frozenset[SourceKind]] = frozenset({"upstream", "machine"})
 
@@ -187,6 +192,40 @@ class WorkshopPipeline:
         # concurrent jobs keep the ceiling of one; keyed by that ceiling.
         self._llm_slots: dict[int, asyncio.Semaphore] = {}
 
+    async def fingerprint(self, works: list[AssetWorkSchema], language: str) -> str:
+        """A hash of everything the overlay of `works` is built from.
+
+        It covers the mod's source and shipped translation files, the store's
+        state of each component and the candidate priority, so an installed
+        overlay with an equal fingerprint holds exactly what a new run would
+        write.
+        """
+        revisions = await asyncio.gather(
+            *(
+                self._store.revision(work.asset.component_slug, language)
+                for work in works
+            )
+        )
+
+        def digest(path: Path | None) -> str:
+            return hashlib.sha256(path.read_bytes()).hexdigest() if path else ""
+
+        parts = [
+            OVERLAY_FORMAT,
+            language,
+            list(self._config.priority),
+            sorted(
+                (
+                    work.asset.component_slug,
+                    digest(work.asset.source_path),
+                    digest(work.asset.existing_target_path),
+                    revision,
+                )
+                for work, revision in zip(works, revisions, strict=True)
+            ),
+        ]
+        return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+
     async def run(self, job_id: str, request: WorkshopJobRequestSchema) -> None:
         """Run one job to a terminal state.
 
@@ -262,6 +301,9 @@ class WorkshopPipeline:
         )
         self._jobs.update(job_id, JobUpdateSchema(progress=progress))
 
+        # Taken before the readback, so a change landing in between makes
+        # the recorded state older than the overlay, never newer.
+        fingerprint = await self.fingerprint(works, language)
         async with asyncio.TaskGroup() as readback_group:
             readback = [
                 readback_group.create_task(
@@ -330,7 +372,14 @@ class WorkshopPipeline:
                 status=JobStatus.SUCCEEDED,
                 stage=None,
                 progress=progress,
-                artifact=ArtifactSchema(path=artifact_path, sha256=digest, bytes=size),
+                artifact=ArtifactSchema(
+                    path=artifact_path,
+                    sha256=digest,
+                    bytes=size,
+                    fingerprint=(
+                        fingerprint if progress.units_untranslated == 0 else None
+                    ),
+                ),
             ),
         )
 

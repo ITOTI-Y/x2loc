@@ -186,6 +186,7 @@
     },
     "problem": {
       "no_localization": "无本地化文件",
+      "no_translatable_units": "无可翻译文本",
       "invalid_mod": "模组文件损坏"
     },
     "installed": "汉化已安装",
@@ -206,6 +207,7 @@
     "progress": "{{files}} / {{filesTotal}} 个文件 · 新译 {{units}} 条，共 {{unitsTotal}} 条",
     "mods_other": "{{count}} 个模组",
     "installed_other": "已安装 {{count}} 个",
+    "unchanged_other": "{{count}} 个译文无变化",
     "uploaded": "上传 {{uploaded}} 条，冲突 {{conflicts}} 条",
     "cancel": "停止任务",
     "preparing": "正在解析模组文件……",

@@ -134,6 +134,7 @@ class RunViewSchema(BaseSchema):
     skipped: dict[str, str]
     jobs: dict[str, JobStatusResponseSchema]
     installed: dict[str, str]
+    unchanged: list[str]
     upload: UploadReport | None
     error_code: str | None
 
@@ -315,6 +316,7 @@ def run_view(runs: RunManager, run: Run) -> RunViewSchema:
         skipped=run.skipped,
         jobs=jobs,
         installed=run.installed,
+        unchanged=run.unchanged,
         upload=run.upload,
         error_code=run.error_code,
     )

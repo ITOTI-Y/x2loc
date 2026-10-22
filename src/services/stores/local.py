@@ -6,6 +6,8 @@ upload; `upload` later pushes the queue with a token that may write, and
 holds back every unit Weblate has changed since it was read.
 """
 
+import hashlib
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,7 +24,11 @@ from src.models.weblate import (
 )
 from src.models.workshop import AssetWorkSchema
 from src.services.stores.base import Candidates, Prepared, UnitWrite
-from src.services.stores.upstream import NeedsEditing, true_sources
+from src.services.stores.upstream import (
+    NeedsEditing,
+    true_sources,
+    upstream_revision,
+)
 from src.services.weblate import WEBLATE_STATE_TRANSLATED, AsyncWeblateClient
 
 type Origin = Literal["machine", "manual"]
@@ -347,6 +353,15 @@ class LocalStore:
                     "WHERE slug = ? AND language = ? AND context = ? AND origin = ?",
                     key,
                 )
+
+    async def revision(self, slug: str, language: str) -> str:
+        rows = self._db.execute(
+            "SELECT context, origin, source, target, state FROM translations "
+            "WHERE slug = ? AND language = ? ORDER BY context, origin",
+            (slug, language),
+        ).fetchall()
+        local = hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+        return f"{await upstream_revision(self._client, slug, language)}|{local}"
 
     async def aclose(self) -> None:
         await self._needs_editing.aclose()

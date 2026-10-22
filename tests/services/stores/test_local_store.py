@@ -160,6 +160,23 @@ async def test_written_and_edited_translations_become_candidates(db: Path) -> No
     }
 
 
+async def test_revision_changes_with_local_and_weblate_translations(
+    db: Path,
+) -> None:
+    weblate = FakeWeblate(None)
+    store = store_over(weblate, db)
+    await store.prepare(work({"a": "A"}), name="n", language=LANG)
+    before = await store.revision(SLUG, LANG)
+    assert await store.revision(SLUG, LANG) == before
+
+    [unit] = await store.pending(SLUG, LANG)
+    await store.write(UnitWrite(unit.id, "甲", WEBLATE_STATE_TRANSLATED, ""))
+    written = await store.revision(SLUG, LANG)
+    weblate.units = {"a": ("A", "甲")}
+
+    assert len({before, written, await store.revision(SLUG, LANG)}) == 3
+
+
 async def test_local_translations_survive_a_reopen(db: Path) -> None:
     first = store_over(FakeWeblate(None), db)
     w = work({"a": "A"})

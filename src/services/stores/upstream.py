@@ -36,6 +36,17 @@ async def true_sources(
     ]
 
 
+async def upstream_revision(
+    client: AsyncWeblateClient, slug: str, language: str
+) -> str:
+    """Weblate's state of one translation, as a string that changes with it."""
+    translations = await client.component_translations(slug)
+    held = translations.get(language) if translations else None
+    if held is None:
+        return "absent"
+    return f"{held.revision}|{held.last_change}|{held.translated}/{held.total}"
+
+
 async def needs_editing_units(
     client: AsyncWeblateClient, language: str
 ) -> list[WeblateUnitSchema]:

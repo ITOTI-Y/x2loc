@@ -1,6 +1,11 @@
+import json
 import shutil
 import zipfile
 from pathlib import Path
+from typing import Final
+
+# Records what an overlay was built from; see `installed_fingerprint`.
+STAMP_NAME: Final = "x2loc.json"
 
 # The name must not end in "_<digits>": UE3 stores that suffix of a name as
 # a 32-bit number, which cannot hold every Workshop id, and a save records
@@ -22,8 +27,24 @@ def _manifest(workshop_id: str, title: str) -> str:
     )
 
 
+def installed_fingerprint(mods_dir: Path, workshop_id: str) -> str | None:
+    """The fingerprint the installed overlay was built from, if it recorded one.
+
+    An overlay with untranslated units records none, so every run rebuilds it.
+    """
+    stamp = mods_dir / overlay_mod_name(workshop_id) / STAMP_NAME
+    if not stamp.is_file():
+        return None
+    return json.loads(stamp.read_text(encoding="utf-8")).get("fingerprint")
+
+
 def install_overlay(
-    *, artifact: Path, mods_dir: Path, workshop_id: str, title: str
+    *,
+    artifact: Path,
+    mods_dir: Path,
+    workshop_id: str,
+    title: str,
+    fingerprint: str | None,
 ) -> Path:
     """Unpack a translated overlay zip as a standalone local mod.
 
@@ -37,6 +58,8 @@ def install_overlay(
         mods_dir: The game's `XComGame/Mods` directory; must already exist.
         workshop_id: Workshop id of the translated mod.
         title: Title of the translated mod, reused in the manifest.
+        fingerprint: What the overlay was built from, recorded in its
+            stamp; None for an overlay that should be rebuilt on every run.
 
     Returns:
         The installed mod folder.
@@ -56,6 +79,10 @@ def install_overlay(
         (staging / f"{name}.XComMod").write_text(
             _manifest(workshop_id, title), encoding="utf-8"
         )
+        if fingerprint is not None:
+            (staging / STAMP_NAME).write_text(
+                json.dumps({"fingerprint": fingerprint}), encoding="utf-8"
+            )
         if target.exists():
             shutil.rmtree(target)
         staging.rename(target)

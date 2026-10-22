@@ -11,7 +11,11 @@ from src.models.weblate import (
 )
 from src.models.workshop import AssetWorkSchema
 from src.services.stores.base import Candidates, Prepared, UnitWrite
-from src.services.stores.upstream import NeedsEditing, true_sources
+from src.services.stores.upstream import (
+    NeedsEditing,
+    true_sources,
+    upstream_revision,
+)
 from src.services.weblate import (
     WEBLATE_STATE_EMPTY,
     WEBLATE_STATE_FUZZY,
@@ -108,6 +112,9 @@ class WeblateStore:
                     "needs_editing" if fuzzy else "upstream": unit.target
                 }
         return result
+
+    async def revision(self, slug: str, language: str) -> str:
+        return await upstream_revision(self._client, slug, language)
 
     async def aclose(self) -> None:
         await self._needs_editing.aclose()

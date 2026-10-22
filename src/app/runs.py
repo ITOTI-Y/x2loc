@@ -18,7 +18,7 @@ from loguru import logger
 from src.cli.batch import open_pipeline
 from src.cli.local import LocalWorkshopSource, load_items
 from src.config import ServiceConfigSchema
-from src.core.overlay_mod import install_overlay
+from src.core.overlay_mod import install_overlay, installed_fingerprint
 from src.jobs.manager import JobManager
 from src.jobs.pipeline import WorkshopPipeline, error_code
 from src.models.job import (
@@ -27,7 +27,7 @@ from src.models.job import (
     JobStatus,
     WorkshopJobRequestSchema,
 )
-from src.models.workshop import TARGET_LANGUAGE, WorkshopItemSchema
+from src.models.workshop import TARGET_LANGUAGE, AssetWorkSchema, WorkshopItemSchema
 from src.services.stores import UploadReport, upload_local
 
 
@@ -61,6 +61,8 @@ class Run:
     # Final job records, kept once the run's job manager is gone.
     records: dict[str, JobRecordSchema] = field(default_factory=dict)
     installed: dict[str, str] = field(default_factory=dict)
+    # Mods whose installed overlay already holds what this run would write.
+    unchanged: list[str] = field(default_factory=list)
     upload: UploadReport | None = None
     error_code: str | None = None
 
@@ -182,6 +184,7 @@ class RunManager:
                             pipeline,
                             workshop_id,
                             item,
+                            works[workshop_id],
                             llm_concurrency=llm_concurrency,
                         )
                         for workshop_id, item in items.items()
@@ -223,11 +226,18 @@ class RunManager:
         pipeline: WorkshopPipeline,
         workshop_id: str,
         item: WorkshopItemSchema,
+        works: list[AssetWorkSchema],
         *,
         llm_concurrency: int,
     ) -> None:
         assert config.local is not None
         title = item.mod_info.mod_title
+        fingerprint = await pipeline.fingerprint(works, TARGET_LANGUAGE)
+        if fingerprint == await asyncio.to_thread(
+            installed_fingerprint, config.local.mods_dir, workshop_id
+        ):
+            run.unchanged.append(workshop_id)
+            return
         request = WorkshopJobRequestSchema.model_validate(
             {
                 "workshop_url": "https://steamcommunity.com/sharedfiles/filedetails/"
@@ -249,6 +259,7 @@ class RunManager:
                 mods_dir=config.local.mods_dir,
                 workshop_id=workshop_id,
                 title=title,
+                fingerprint=record.artifact.fingerprint,
             )
             run.installed[workshop_id] = str(installed)
 

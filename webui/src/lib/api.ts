@@ -55,7 +55,7 @@ export interface ModView {
   title: string
   slugs: string[]
   overlay_installed: boolean
-  problem: "no_localization" | "invalid_mod" | null
+  problem: "no_localization" | "no_translatable_units" | "invalid_mod" | null
   coverage: Coverage | null
 }
 
@@ -106,6 +106,7 @@ export interface Run {
   skipped: Record<string, string>
   jobs: Record<string, Job>
   installed: Record<string, string>
+  unchanged: string[]
   upload: UploadReport | null
   error_code: string | null
 }

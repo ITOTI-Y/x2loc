@@ -58,6 +58,10 @@ class TranslationStore(UnitStore, Protocol):
         """Every source's current translation of each expected unit."""
         ...
 
+    async def revision(self, slug: str, language: str) -> str:
+        """A string that changes whenever `candidates` would read differently."""
+        ...
+
     async def aclose(self) -> None: ...
 
 

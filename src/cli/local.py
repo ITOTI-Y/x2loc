@@ -7,7 +7,7 @@ standalone overlay mod under the game's `XComGame/Mods` directory.
 
 import asyncio
 from pathlib import Path
-from typing import Annotated, Final
+from typing import Annotated, Final, cast
 
 import typer
 from loguru import logger
@@ -21,7 +21,7 @@ from src.cli.batch import (
 )
 from src.config import LocalConfigSchema, ServiceConfigSchema
 from src.core.mod_resolver import ModResolveError
-from src.core.overlay_mod import install_overlay
+from src.core.overlay_mod import install_overlay, installed_fingerprint
 from src.core.workshop import WorkshopInputError, load_workshop_item
 from src.jobs.pipeline import AssetWorkSchema, prepare_works
 from src.models._share import DEFAULT_LLM_CONCURRENCY, MAX_LLM_CONCURRENCY
@@ -227,6 +227,20 @@ async def _run(
                 workshop_id: str, item: WorkshopItemSchema
             ) -> dict[str, object]:
                 title = item.mod_info.mod_title
+                fingerprint = await pipeline.fingerprint(
+                    works[workshop_id], TARGET_LANGUAGE
+                )
+                if fingerprint == await asyncio.to_thread(
+                    installed_fingerprint, paths.mods_dir, workshop_id
+                ):
+                    logger.info(
+                        "[{}] {}: installed overlay is current", workshop_id, title
+                    )
+                    return {
+                        "workshop_id": workshop_id,
+                        "title": title,
+                        "status": "unchanged",
+                    }
                 result = await translate_item(
                     manager,
                     pipeline,
@@ -242,6 +256,7 @@ async def _run(
                         mods_dir=paths.mods_dir,
                         workshop_id=workshop_id,
                         title=title,
+                        fingerprint=cast(str | None, result["fingerprint"]),
                     )
                     logger.success("[{}] installed to {}", workshop_id, installed)
                     result["installed"] = str(installed)
