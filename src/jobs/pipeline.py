@@ -68,7 +68,7 @@ ERROR_CODES: Final[tuple[tuple[type[Exception], str], ...]] = (
 COMPONENT_NAME_MAX_LENGTH: Final[int] = 100
 # Part of every overlay fingerprint: raising it rebuilds every installed
 # overlay, as a change to how overlays are written requires.
-OVERLAY_FORMAT: Final[int] = 1
+OVERLAY_FORMAT: Final[int] = 2
 # Translations that passed review, the only ones terms are mined from.
 MINED_KINDS: Final[frozenset[SourceKind]] = frozenset({"upstream", "machine"})
 

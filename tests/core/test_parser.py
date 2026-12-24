@@ -36,10 +36,15 @@ class TestInferEncoding:
         p.write_bytes(b"hello world")
         assert parser._infer_encoding(p) == "utf-8"
 
-    def test_latin1_fallback(self, tmp_path: Path) -> None:
+    def test_cp1252_fallback(self, tmp_path: Path) -> None:
         # 0x92 = right single quote in Windows-1252, invalid in UTF-8
         p = tmp_path / "test.bin"
         p.write_bytes(b"didn\x92t work")
+        assert parser._infer_encoding(p) == "cp1252"
+
+    def test_latin1_when_cp1252_leaves_a_byte_undefined(self, tmp_path: Path) -> None:
+        p = tmp_path / "test.bin"
+        p.write_bytes(b"\x81 \x92")
         assert parser._infer_encoding(p) == "latin1"
 
     def test_empty_file(self, tmp_path: Path) -> None:
@@ -481,7 +486,40 @@ class TestParseEntry:
         assert e.value == 'already \\"clean\\" and \\"dirty\\" mixed'
 
 
+class TestValuesAreReadWhole:
+    def test_cp1252_punctuation(self, tmp_path: Path) -> None:
+        p = tmp_path / "Mod.int"
+        text = "Wait… then “fire” – it’s done"
+        p.write_bytes(f'[A]\r\nKey="{text}"\r\nNext="ok"\r\n'.encode("cp1252"))
+        entries = parser.parse(p).sections[0].entries
+        assert [e.key for e in entries] == ["Key", "Next"]
+        assert entries[0].value == text
+
+    @pytest.mark.parametrize("char", ["\x0b", "\x0c", "\x85", "\u2028", "\u2029"])
+    def test_unicode_line_boundaries_stay_in_the_value(
+        self, tmp_path: Path, char: str
+    ) -> None:
+        p = tmp_path / "Mod.int"
+        p.write_bytes(f'[A]\r\nKey="a{char}b"\r\n'.encode("utf-16"))
+        assert parser.parse(p).sections[0].entries[0].value == f"a{char}b"
+
+
 class TestParseStructFields:
+    @pytest.mark.parametrize(
+        ("content", "expected"),
+        [
+            (r'A="say \"hi, bob\" now", B="two"', [r"say \"hi, bob\" now", "two"]),
+            ('A=(1,2), B="two"', ["(1,2)", "two"]),
+            ('A=((X=1,Y="a)b"),(X=2)), B=3', ['((X=1,Y="a)b"),(X=2))', "3"]),
+        ],
+    )
+    def test_splits_at_top_level_commas_only(
+        self, content: str, expected: list[str]
+    ) -> None:
+        fields = parser._parse_struct_fields(content)
+        assert [f.key for f in fields] == ["A", "B"]
+        assert [f.value for f in fields] == expected
+
     def test_mixed_fields(self) -> None:
         fields = parser._parse_struct_fields(
             'MissionFamily="Recover_LW", Description="We found it", MissionIndex=0'

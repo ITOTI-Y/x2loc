@@ -74,14 +74,14 @@ class LocFileParser:
             case _ if head.startswith(b"\xfe\xff"):
                 return "utf-16-be"
             case _:
-                try:
-                    raw.decode("utf-8")
-                    return "utf-8"
-                except UnicodeDecodeError:
-                    self._corrected(
-                        f"{path.name}: not valid UTF-8, falling back to latin1"
-                    )
-                    return "latin1"
+                for encoding in ("utf-8", "cp1252"):
+                    try:
+                        raw.decode(encoding)
+                    except UnicodeDecodeError:
+                        self._corrected(f"{path.name}: not valid {encoding}")
+                    else:
+                        return encoding
+                return "latin1"
 
     def _read_file(self, path: Path, encoding: str) -> list[str]:
         with open(path, encoding=encoding, errors="strict") as f:
@@ -90,7 +90,9 @@ class LocFileParser:
         if content.startswith("\ufeff"):
             content = content[1:]
 
-        return content.splitlines()
+        # `splitlines` also breaks at characters that occur inside values, such
+        # as U+0085 and U+2028, and would cut the text there.
+        return content.split("\n")
 
     def _infer_lang(self, path: Path) -> str:
         ext = path.suffix.lstrip(".").lower()
@@ -385,27 +387,30 @@ class LocFileParser:
     def _parse_struct_fields(self, content: str) -> list[StructFieldSchema]:
         """Parse the inside of (...) struct literal into individual fields.
 
-        Handles quoted strings containing commas correctly via state scanning.
+        Splits at top-level commas only: those inside quoted strings, where
+        `\\"` does not end the string, and inside nested `(...)` values belong
+        to their field.
         """
         fields_raw: list[str] = []
-        current: list[str] = []
+        start = 0
+        depth = 0
         in_quotes = False
 
-        for c in content:
-            if in_quotes:
-                current.append(c)
-                if c == '"':
-                    in_quotes = False
-            elif c == '"':
-                in_quotes = True
-                current.append(c)
-            elif c == ",":
-                fields_raw.append("".join(current).strip())
-                current = []
-            else:
-                current.append(c)
+        for i, c in enumerate(content):
+            if c == '"':
+                if not (in_quotes and content[i - 1] == "\\"):
+                    in_quotes = not in_quotes
+            elif in_quotes:
+                continue
+            elif c == "(":
+                depth += 1
+            elif c == ")":
+                depth = max(0, depth - 1)
+            elif c == "," and depth == 0:
+                fields_raw.append(content[start:i].strip())
+                start = i + 1
 
-        tail = "".join(current).strip()
+        tail = content[start:].strip()
         if tail:
             fields_raw.append(tail)
 
