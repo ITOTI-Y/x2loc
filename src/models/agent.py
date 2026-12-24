@@ -20,19 +20,6 @@ class PatternSchema(BaseSchema):
     examples: list[PatternExampleSchema]
 
 
-class AgentMessageSchema(TypedDict):
-    role: Literal["user"]
-    content: str
-
-
-class AgentInputSchema(TypedDict):
-    messages: list[AgentMessageSchema]
-
-
-class StructuredAgentResponseSchema[T](TypedDict, total=False):
-    structured_response: T
-
-
 class StatsSchema(TypedDict):
     auto: int
     approved: int

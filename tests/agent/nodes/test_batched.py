@@ -12,17 +12,17 @@ class FakeAgent:
         self.replies = replies
         self.prompts: list[str] = []
 
-    async def ainvoke(self, request):
-        self.prompts.append(request["messages"][0]["content"])
+    async def __call__(self, prompt: str) -> TranslationBatchOutputSchema:
+        self.prompts.append(prompt)
         reply = self.replies[len(self.prompts) - 1]
         if isinstance(reply, BaseException):
             raise reply
         return reply
 
 
-def batch(*pairs: tuple[int, str]) -> dict[str, Any]:
+def batch(*pairs: tuple[int, str]) -> TranslationBatchOutputSchema:
     items = [TranslationItemSchema(id=i, result=r) for i, r in pairs]
-    return {"structured_response": TranslationBatchOutputSchema(results=items)}
+    return TranslationBatchOutputSchema(results=items)
 
 
 async def test_invoke_batched_chunks_and_maps_results_by_id() -> None:
@@ -36,7 +36,7 @@ async def test_invoke_batched_chunks_and_maps_results_by_id() -> None:
     items = [(i, f"prompt {i}") for i in range(1, 6)]
 
     results = await invoke_batched(
-        agent,  # ty: ignore[invalid-argument-type]
+        agent,
         items,
         units_per_request=2,
         slots=asyncio.Semaphore(4),
@@ -52,7 +52,7 @@ async def test_invoke_batched_keeps_requests_in_flight_within_slots() -> None:
     in_flight = peak = 0
 
     class SlowAgent:
-        async def ainvoke(self, request):
+        async def __call__(self, prompt: str) -> TranslationBatchOutputSchema:
             nonlocal in_flight, peak
             in_flight += 1
             peak = max(peak, in_flight)
@@ -64,7 +64,7 @@ async def test_invoke_batched_keeps_requests_in_flight_within_slots() -> None:
     await asyncio.gather(
         *(
             invoke_batched(
-                SlowAgent(),  # ty: ignore[invalid-argument-type]
+                SlowAgent(),
                 [(i, "p") for i in range(start, start + 6)],
                 units_per_request=1,
                 slots=slots,

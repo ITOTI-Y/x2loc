@@ -160,7 +160,7 @@ src/
 ├── models/        # Pydantic schemas
 ├── export/        # CSV and JSON serializers for the offline CLI
 ├── services/      # Weblate and Steam clients, glossaries, translation stores
-├── agent/         # LangGraph translation agent and its nodes
+├── agent/         # translation agent and its nodes
 ├── jobs/          # job manager and Workshop pipeline of the service
 ├── api/           # FastAPI service
 ├── app/           # local app: settings, secrets, runs, and its HTTP interface

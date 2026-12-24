@@ -1,6 +1,6 @@
 """Translations kept on this machine, over a read-only view of Weblate.
 
-Weblate is only read, so no token is needed. What the graph produces, and
+Weblate is only read, so no token is needed. What the workflow produces, and
 what a player edits by hand, is stored in a SQLite file and queued for
 upload; `upload` later pushes the queue with a token that may write, and
 holds back every unit Weblate has changed since it was read.

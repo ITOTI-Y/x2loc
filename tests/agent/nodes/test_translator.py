@@ -1,6 +1,5 @@
 import asyncio
 import re
-from typing import Any
 
 from src.agent.config import ConfigSchema
 from src.agent.nodes.translator import translator
@@ -18,15 +17,12 @@ class FakeAgent:
     def __init__(self) -> None:
         self.prompts: list[str] = []
 
-    async def ainvoke(self, payload: dict[str, Any]) -> dict[str, Any]:
-        content = payload["messages"][0]["content"]
+    async def __call__(self, content: str) -> TranslationBatchOutputSchema:
         self.prompts.append(content)
         ids = [int(i) for i in re.findall(r"## Item (\d+)", content)]
-        return {
-            "structured_response": TranslationBatchOutputSchema(
-                results=[TranslationItemSchema(id=i, result="模型译文") for i in ids]
-            )
-        }
+        return TranslationBatchOutputSchema(
+            results=[TranslationItemSchema(id=i, result="模型译文") for i in ids]
+        )
 
 
 def _unit(unit_id: int, context: str) -> WeblateUnitSchema:
@@ -58,7 +54,7 @@ async def test_first_round_reviews_the_mods_translation_as_it_is(
         _state(attempts=0),
         agent_config=agent_config,
         llm_slots=asyncio.Semaphore(1),
-        agent=agent,  # ty: ignore[invalid-argument-type]
+        agent=agent,
     )
 
     assert {c.id: c.translated for c in result["candidates"]} == {
@@ -77,7 +73,7 @@ async def test_retry_round_shows_the_mods_translation_as_a_reference(
         _state(attempts=1),
         agent_config=agent_config,
         llm_slots=asyncio.Semaphore(1),
-        agent=agent,  # ty: ignore[invalid-argument-type]
+        agent=agent,
     )
 
     assert {c.id: c.translated for c in result["candidates"]} == {

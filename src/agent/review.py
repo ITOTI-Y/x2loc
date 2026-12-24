@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Callable
 from typing import Protocol, TypedDict
 
-from langgraph.types import interrupt
 from loguru import logger
 
 from src.agent.config import ConfigSchema
@@ -27,7 +28,7 @@ class ReviewOutputSchema(TypedDict):
 class ReviewPolicy(Protocol):
     """Turns scored candidates into accept/skip decisions.
 
-    `extracts_patterns` selects whether the graph runs `pattern_extractor`
+    `extracts_patterns` selects whether the workflow runs `pattern_extractor`
     after upload to add templates from this session's decisions on top of
     the glossary-derived ones. Only human-approved translations may feed
     it, so the automatic policy leaves it out.
@@ -40,15 +41,27 @@ class ReviewPolicy(Protocol):
     ) -> ReviewOutputSchema: ...
 
 
-class InterruptReview:
-    """Hand the scored batch to a human through LangGraph's interrupt."""
+class HumanReview:
+    """Hand the scored batch to a human.
+
+    `ask` gets the batch and the accept threshold. It blocks on the terminal,
+    so it runs in a thread and uploads of the previous batch continue.
+    """
 
     extracts_patterns = True
+
+    def __init__(
+        self,
+        ask: Callable[[list[TranslationUnitSchema], int], list[ReviewDecisionSchema]],
+    ) -> None:
+        self._ask = ask
 
     async def __call__(
         self, state: NewAgentStateSchema, *, agent_config: ConfigSchema
     ) -> ReviewOutputSchema:
-        decisions: list[ReviewDecisionSchema] = interrupt(state.scores)
+        decisions = await asyncio.to_thread(
+            self._ask, state.scores, agent_config.auto_approve_threshold
+        )
         return {
             "decisions": decisions,
             "accepted_decisions": [],

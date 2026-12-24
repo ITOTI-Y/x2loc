@@ -1,68 +1,35 @@
 import asyncio
+from functools import partial
 from pathlib import Path
 from typing import Annotated
-from uuid import uuid4
 
 import typer
 
-from src.agent._share import GRAPH_RECURSION_LIMIT
 from src.agent.config import ConfigSchema, build_agent_config
+from src.agent.review import HumanReview
+from src.agent.workflow import build_nodes, translate_component
 from src.config import ServiceConfigSchema
 from src.models._share import DEFAULT_LLM_CONCURRENCY
-from src.models.agent import NewAgentStateSchema, TranslationUnitSchema
+from src.models.agent import NewAgentStateSchema
 from src.models.workshop import TARGET_LANGUAGE
 
-app = typer.Typer(name="agent", help="LangGraph glossary translation agent.")
+app = typer.Typer(name="agent", help="Glossary translation agent.")
 
 
 async def _run_async(config: ConfigSchema, auto_accept: bool) -> None:
-    """Drive the graph through its async API."""
-    # Deferred so that `x2loc` commands which never run the graph skip the
-    # LangChain/LangGraph import.
-    from langchain_core.runnables import RunnableConfig
-    from langgraph.types import Command
-
-    from src.agent.graph import build_graph
-    from src.agent.review import InterruptReview
+    # Deferred: only this command prompts, and the prompt toolkit is slow to
+    # import.
     from src.ui.user import prompt_user_review
 
-    graph, nodes = build_graph(
+    nodes = build_nodes(
         config,
-        review=InterruptReview(),
+        review=HumanReview(partial(prompt_user_review, auto_accept=auto_accept)),
         llm_slots=asyncio.Semaphore(config.max_concurrency),
     )
-    thread: RunnableConfig = {
-        "configurable": {"thread_id": str(uuid4())},
-        "recursion_limit": GRAPH_RECURSION_LIMIT,
-    }
-    state: NewAgentStateSchema | Command = NewAgentStateSchema(
-        component_slug=config.mods_glossary_slug
-    )
-
     try:
-        while True:
-            final = None
-            async for event in graph.astream(
-                input=state, config=thread, stream_mode="updates"
-            ):
-                final = event
-
-            if final is None:
-                break
-
-            interrupt = final.get("__interrupt__", {})
-            if not interrupt:
-                break
-
-            scores: list[TranslationUnitSchema] = interrupt[0].value
-
-            decisions = await asyncio.to_thread(
-                prompt_user_review,
-                scores,
-                accept_threshold=config.auto_approve_threshold,
-                auto_accept=auto_accept,
-            )
-            state = Command(resume=decisions)
+        await translate_component(
+            nodes, NewAgentStateSchema(component_slug=config.mods_glossary_slug)
+        )
     finally:
         await nodes.aclose()
 

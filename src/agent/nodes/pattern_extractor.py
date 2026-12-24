@@ -75,7 +75,7 @@ def _first_targets(
 def pattern_extractor(state: NewAgentStateSchema) -> PatternExtractorOutputSchema:
     """Add templates mined from this session's human-approved pairs.
 
-    They live in graph state only; the durable source is the glossaries.
+    They live in workflow state only; the durable source is the glossaries.
     """
     pairs = _collect_pairs(state)
     patterns = dict(state.patterns)

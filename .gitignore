@@ -17,6 +17,7 @@ output/
 temp/
 
 # Local credentials
+.env
 configs/weblate.local.toml
 
 # Runtime data: game/mod assets, steam cache, service work dirs

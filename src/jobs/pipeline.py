@@ -4,16 +4,16 @@ import asyncio
 import hashlib
 import json
 import shutil
-import sys
 from pathlib import Path
 from typing import Final, Protocol, runtime_checkable
-from uuid import uuid4
 
-import httpx
-from httpx2 import TransportError
+from httpx2 import AsyncClient, TransportError
 from loguru import logger
 
 from src.agent.config import ConfigSchema, LLMNotConfiguredError, build_agent_config
+from src.agent.review import ThresholdReview
+from src.agent.transport import LLMStatusError
+from src.agent.workflow import build_nodes, translate_component
 from src.config import ServiceConfigSchema
 from src.core.aligner import BilingualAligner
 from src.core.artifact import ArtifactBuilder, ArtifactValidationError
@@ -61,6 +61,7 @@ ERROR_CODES: Final[tuple[tuple[type[Exception], str], ...]] = (
     # Reached only when a mod has units to translate: a run over translated
     # mods needs no LLM at all.
     (LLMNotConfiguredError, "llm_not_configured"),
+    (LLMStatusError, "llm_failed"),
     (ValueError, "invalid_request"),
 )
 
@@ -76,11 +77,6 @@ MINED_KINDS: Final[frozenset[SourceKind]] = frozenset({"upstream", "machine"})
 def error_code(exc: BaseException) -> str:
     if isinstance(exc, BaseExceptionGroup):
         return error_code(exc.exceptions[0])
-    # The OpenAI SDK is loaded only with the translation graph; until then
-    # no LLM error can exist, so the check needs no import of its own.
-    openai = sys.modules.get("openai")
-    if openai is not None and isinstance(exc, openai.APIStatusError):
-        return "llm_failed"
     for kind, code in ERROR_CODES:
         if isinstance(exc, kind):
             return code
@@ -173,7 +169,7 @@ class WorkshopPipeline:
         glossary_writer: GlossaryWriter,
         glossaries: GlossarySource,
         context: ContextIndexSource,
-        llm_client: httpx.AsyncClient,
+        llm_client: AsyncClient,
     ) -> None:
         self._config = config
         self._jobs = jobs
@@ -287,7 +283,7 @@ class WorkshopPipeline:
             work.asset.component_slug: ready.previous
             for work, ready in zip(works, prepared, strict=True)
         }
-        # A component holding a translation of every unit skips the graph.
+        # A component holding a translation of every unit skips the workflow.
         pending = [
             work
             for work, ready in zip(works, prepared, strict=True)
@@ -389,7 +385,7 @@ class WorkshopPipeline:
         works: list[AssetWorkSchema],
         previous: dict[str, dict[str, str]],
     ) -> int:
-        """Translate every component through one graph and one node instance.
+        """Translate every component through one node instance.
 
         Components run concurrently; the in-flight LLM requests are capped at
         `llm_concurrency` per request, not per component, so one component's
@@ -397,17 +393,11 @@ class WorkshopPipeline:
         """
         if not works:
             return 0
-        # Deferred: the LangChain/LangGraph stack costs ~1.5 s to import, and
-        # a run over already translated mods never needs it.
-        from src.agent.graph import build_graph, graph_recursion_limit
-        from src.agent.review import ThresholdReview
-
-        agent_config = self._agent_config(request)
         llm_slots = self._llm_slots.setdefault(
             request.llm_concurrency, asyncio.Semaphore(request.llm_concurrency)
         )
-        graph, nodes = build_graph(
-            agent_config,
+        nodes = build_nodes(
+            self._agent_config(request),
             review=ThresholdReview(),
             llm_slots=llm_slots,
             client=self._weblate,
@@ -418,7 +408,8 @@ class WorkshopPipeline:
         )
 
         async def translate_one(work: AssetWorkSchema) -> int:
-            final = await graph.ainvoke(
+            final = await translate_component(
+                nodes,
                 NewAgentStateSchema(
                     component_slug=work.asset.component_slug,
                     references={
@@ -430,16 +421,8 @@ class WorkshopPipeline:
                         },
                     },
                 ),
-                config={
-                    "configurable": {"thread_id": str(uuid4())},
-                    "recursion_limit": graph_recursion_limit(
-                        len(work.units),
-                        batch_size=agent_config.batch_size,
-                        max_attempts=agent_config.max_translation_attempts,
-                    ),
-                },
             )
-            stats = final["stats"]
+            stats = final.stats
             return stats["approved"] + stats["modified"] + stats["auto"]
 
         try:

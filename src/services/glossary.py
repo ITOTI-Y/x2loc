@@ -21,7 +21,7 @@ PUBLISH_PROGRESS_EVERY: Final = 500
 
 
 class GlossarySource(Protocol):
-    """Where the translation graph reads glossary units from."""
+    """Where the translation workflow reads glossary units from."""
 
     async def units(self, slug: str, language: str) -> list[WeblateUnitSchema]: ...
 

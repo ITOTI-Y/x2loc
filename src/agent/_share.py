@@ -7,12 +7,6 @@ MAX_CONTEXT_COMPONENTS: Final = 6
 # automatic path gives up and fails the job.
 MAX_TRANSLATION_ATTEMPTS: Final = 3
 
-# Interactive sessions run one batch per astream segment (each interrupt
-# starts a new invocation), so this fixed cap only has to cover a single
-# segment. The automatic path translates a whole component in one invoke
-# and computes its own bound via graph_recursion_limit().
-GRAPH_RECURSION_LIMIT: Final = 500
-
 # Pattern extraction
 PATTERN_MIN_EXAMPLES: Final = 3
 PATTERN_LITERAL_MAJORITY: Final = 0.8

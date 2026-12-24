@@ -44,16 +44,11 @@ def main(
         f"--output-dir={output_dir}",
         "--output-filename=x2loc.exe",
         "--assume-yes-for-downloads",
-        # Packages that load their own submodules by name at run time.
+        # Loads its own submodules by name at run time.
         "--include-package=uvicorn",
-        "--include-package=langchain",
-        "--include-package=langchain_core",
-        "--include-package=langchain_openai",
-        "--include-package=langgraph",
         # The app never loads these: test helpers some dependencies ship, and
         # the prompts of the CLI's interactive review.
         "--nofollow-import-to=pytest",
-        "--nofollow-import-to=langsmith.testing",
         "--nofollow-import-to=src.ui",
         "--nofollow-import-to=questionary",
         "--nofollow-import-to=prompt_toolkit",

@@ -128,7 +128,7 @@ class WeblateStore:
         """Update the sources the mod has changed; clear their translations.
 
         A held translation was made for the old source, so it is emptied for
-        the graph to redo and returned by context, to be scored as the
+        the workflow to redo and returned by context, to be scored as the
         unit's first-round candidate instead of trusted.
         """
         changed = {

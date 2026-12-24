@@ -160,7 +160,7 @@ src/
 ├── models/        # Pydantic 数据模型
 ├── export/        # 离线命令行的 CSV 与 JSON 序列化
 ├── services/      # Weblate 与 Steam 客户端、术语表、译文存储
-├── agent/         # LangGraph 翻译代理及其节点
+├── agent/         # 翻译代理及其节点
 ├── jobs/          # 服务的任务管理器与创意工坊流水线
 ├── api/           # FastAPI 服务
 ├── app/           # 本地应用：设置、密钥、任务及其 HTTP 接口

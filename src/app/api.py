@@ -15,12 +15,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Final, Literal
 
-import httpx
 from fastapi import Body, FastAPI, Request, Response
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from httpx2 import TransportError
+from httpx2 import HTTPError, TransportError
 from loguru import logger
 from pydantic import ConfigDict, Field
 from sse_starlette import EventSourceResponse
@@ -269,7 +268,7 @@ async def check_llm(settings: AppSettingsSchema, api_key: str) -> CheckSchema:
                     "max_tokens": 1,
                 },
             )
-        except httpx.HTTPError as exc:
+        except HTTPError as exc:
             return CheckSchema(
                 ok=False, code="llm_unreachable", detail=type(exc).__name__
             )

@@ -612,7 +612,7 @@ class AsyncWeblateClient:
         `method="add"`. A component left with no source units (its docfile
         import never materialized) holds no data and is recreated. The
         units' targets, the mod's own translations, are not imported: they
-        are often inaccurate, so the translation graph scores each one
+        are often inaccurate, so the translation workflow scores each one
         before anything reaches Weblate.
 
         Returns the target translation's units when they were read and

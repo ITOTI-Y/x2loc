@@ -1,6 +1,6 @@
 """Where a job reads translations from and writes them to.
 
-The translation graph needs two operations, `pending` and `write`
+The translation workflow needs two operations, `pending` and `write`
 (`UnitStore`); the pipeline adds `prepare` before translating and
 `candidates` after it (`TranslationStore`). Each store reports, for every
 unit, the translation it holds from each kind of source; `merge` then picks
