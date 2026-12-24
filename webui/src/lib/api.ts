@@ -5,6 +5,9 @@ export type StoreMode = "auto" | "weblate" | "local"
 export type UiLanguage = "zh-CN" | "en"
 export type SecretName = "llm_api_key" | "weblate_token"
 
+export const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high", "default"] as const
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
+
 export interface ModelSettings {
   base_url: string
   translation_model: string
@@ -15,6 +18,8 @@ export interface ModelSettings {
   units_per_request: number
   auto_approve_threshold: number
   timeout_seconds: number
+  max_completion_tokens: number
+  reasoning_effort: ReasoningEffort
   concurrency: number
 }
 

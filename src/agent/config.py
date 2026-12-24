@@ -2,7 +2,13 @@ from pydantic import SecretStr
 
 from src.agent._share import MAX_TRANSLATION_ATTEMPTS
 from src.config import AgentDefaultsSchema, ServiceConfigSchema
-from src.models._share import DEFAULT_LLM_TIMEOUT_SECONDS, BaseSchema
+from src.models._share import (
+    DEFAULT_LLM_TIMEOUT_SECONDS,
+    DEFAULT_MAX_COMPLETION_TOKENS,
+    DEFAULT_REASONING_EFFORT,
+    BaseSchema,
+    ReasoningEffort,
+)
 from src.models.weblate import WeblateConfigSchema
 from src.models.workshop import SteamConfigSchema
 
@@ -29,6 +35,8 @@ class ConfigSchema(BaseSchema):
     validate_temperature: float = 0.0
     scoring_temperature: float = 0.0
     llm_timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS
+    max_completion_tokens: int = DEFAULT_MAX_COMPLETION_TOKENS
+    reasoning_effort: ReasoningEffort = DEFAULT_REASONING_EFFORT
     batch_size: int
     units_per_request: int = 1
     auto_approve_threshold: int
@@ -81,6 +89,8 @@ def build_agent_config(
         units_per_request=agent.units_per_request,
         auto_approve_threshold=agent.auto_approve_threshold,
         llm_timeout_seconds=agent.llm_timeout_seconds,
+        max_completion_tokens=agent.max_completion_tokens,
+        reasoning_effort=agent.reasoning_effort,
         target_lang=target_lang,
         max_concurrency=max_concurrency,
     )

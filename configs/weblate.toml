@@ -31,6 +31,11 @@ units_per_request = 5
 auto_approve_threshold = 90
 # Seconds per LLM request; raise to 120-300 for flex-tier endpoints.
 llm_timeout_seconds = 180
+# Output limit per LLM request, reasoning included.
+max_completion_tokens = 16384
+# none, minimal, low, medium or high; "default" leaves the parameter out, for
+# models that reject it.
+reasoning_effort = "minimal"
 
 [steam]
 steam_username = ""

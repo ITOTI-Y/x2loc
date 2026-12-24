@@ -189,3 +189,24 @@ async def test_unusable_answer_raises(
     endpoint = Endpoint(httpx.Response(200, json=completion(*arguments)))
     with pytest.raises(ValueError):
         await endpoint.translator(agent_config)("hello")
+
+
+async def test_output_limit_and_reasoning_effort_come_from_the_config(
+    agent_config: ConfigSchema,
+) -> None:
+    config = agent_config.model_copy(
+        update={"max_completion_tokens": 9000, "reasoning_effort": "low"}
+    )
+    endpoint = Endpoint(httpx.Response(200, json=completion(ANSWER)))
+    await endpoint.translator(config)("hello")
+    assert endpoint.bodies[0]["max_completion_tokens"] == 9000
+    assert endpoint.bodies[0]["reasoning_effort"] == "low"
+
+
+async def test_default_reasoning_effort_is_left_out(
+    agent_config: ConfigSchema,
+) -> None:
+    config = agent_config.model_copy(update={"reasoning_effort": "default"})
+    endpoint = Endpoint(httpx.Response(200, json=completion(ANSWER)))
+    await endpoint.translator(config)("hello")
+    assert "reasoning_effort" not in endpoint.bodies[0]

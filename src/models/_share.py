@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Final
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -7,6 +7,12 @@ DEFAULT_BATCH_SIZE: Final = 10
 DEFAULT_LLM_CONCURRENCY: Final = 30
 MAX_LLM_CONCURRENCY: Final = 100
 DEFAULT_LLM_TIMEOUT_SECONDS: Final = 45.0
+DEFAULT_MAX_COMPLETION_TOKENS: Final = 16384
+
+# "default" leaves `reasoning_effort` out of the request, for models that
+# reject the parameter.
+type ReasoningEffort = Literal["default", "none", "minimal", "low", "medium", "high"]
+DEFAULT_REASONING_EFFORT: Final = "minimal"
 
 
 class BaseSchema(BaseModel):

@@ -18,8 +18,11 @@ from src.config import (
 )
 from src.models._share import (
     DEFAULT_LLM_CONCURRENCY,
+    DEFAULT_MAX_COMPLETION_TOKENS,
+    DEFAULT_REASONING_EFFORT,
     MAX_LLM_CONCURRENCY,
     BaseSchema,
+    ReasoningEffort,
 )
 from src.models.store import DEFAULT_PRIORITY, SourceKind, StoreMode, check_priority
 from src.models.weblate import WeblateConfigSchema
@@ -54,6 +57,8 @@ class ModelSettingsSchema(BaseSchema):
     units_per_request: int = Field(default=5, ge=1)
     auto_approve_threshold: int = Field(default=90, ge=0, le=100)
     timeout_seconds: float = Field(default=180, gt=0)
+    max_completion_tokens: int = Field(default=DEFAULT_MAX_COMPLETION_TOKENS, ge=1)
+    reasoning_effort: ReasoningEffort = DEFAULT_REASONING_EFFORT
     concurrency: int = Field(
         default=DEFAULT_LLM_CONCURRENCY, ge=1, le=MAX_LLM_CONCURRENCY
     )
@@ -114,6 +119,8 @@ class AppSettingsSchema(BaseSchema):
                 units_per_request=self.model.units_per_request,
                 auto_approve_threshold=self.model.auto_approve_threshold,
                 llm_timeout_seconds=self.model.timeout_seconds,
+                max_completion_tokens=self.model.max_completion_tokens,
+                reasoning_effort=self.model.reasoning_effort,
             ),
             local=(
                 LocalConfigSchema(

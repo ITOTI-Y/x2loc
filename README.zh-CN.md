@@ -30,11 +30,11 @@ cp configs/weblate.toml configs/weblate.local.toml   # 已加入 gitignore，用
 |---|---|
 | 顶层 | `service_token`（HTTP 接口的 Bearer 令牌）、`data_root`、`bind_port` |
 | `[weblate]` | 接口地址、token、项目标识、原文语言 |
-| `[agent]` | LLM 的 API key、接口地址、各模型名、批大小、`units_per_request`、自动通过阈值、`llm_timeout_seconds` |
+| `[agent]` | LLM 的 API key、接口地址、各模型名、批大小、`units_per_request`、自动通过阈值、`llm_timeout_seconds`、`max_completion_tokens`、`reasoning_effort` |
 | `[steam]` | SteamCMD 可执行文件、下载目录、Steam 凭据 |
 | `[glossary]` | 原版游戏、mod 和自定义三个术语表组件的标识 |
 
-`[agent]` 中，`retry_translation_model_name` 负责重译未通过质量检查的条目，留空时沿用翻译模型；`units_per_request` 把多个条目合并到一次 LLM 请求中；`llm_timeout_seconds` 限定单次请求的时长，默认 45 s，弹性计费的接口会让请求排队数分钟，需要相应调大。
+`[agent]` 中，`retry_translation_model_name` 负责重译未通过质量检查的条目，留空时沿用翻译模型；`units_per_request` 把多个条目合并到一次 LLM 请求中；`llm_timeout_seconds` 限定单次请求的时长，默认 45 s，弹性计费的接口会让请求排队数分钟，需要相应调大；`max_completion_tokens` 限定单次请求的输出 token 数，思考过程计算在内，默认 16384；`reasoning_effort` 是思考强度，可取 `none`、`minimal`（默认）、`low`、`medium`、`high`，模型不接受该参数时设为 `default`，请求中便不包含它。
 
 每个配置项都可以用带 `X2LOC_` 前缀的环境变量覆盖，嵌套层级用 `__` 连接，例如 `X2LOC_WEBLATE__TOKEN`。
 

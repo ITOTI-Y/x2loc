@@ -27,8 +27,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   api,
+  REASONING_EFFORTS,
   type AppSettings,
   type Check,
+  type ReasoningEffort,
   type SecretName,
   type SettingsCheck,
   type SettingsView,
@@ -329,6 +331,23 @@ function SettingsForm({ view }: { view: SettingsView }) {
               </Field>
               <Field id="timeout_seconds" label={t("settings.model.timeout")}>
                 <NumberInput id="timeout_seconds" min={1} value={draft.model.timeout_seconds} onChange={(timeout_seconds) => setModel({ timeout_seconds })} />
+              </Field>
+              <Field id="max_completion_tokens" label={t("settings.model.max_completion_tokens")} hint={t("settings.model.max_completion_tokens_hint")}>
+                <NumberInput id="max_completion_tokens" min={1} value={draft.model.max_completion_tokens} onChange={(max_completion_tokens) => setModel({ max_completion_tokens })} />
+              </Field>
+              <Field id="reasoning_effort" label={t("settings.model.reasoning_effort")} hint={t("settings.model.reasoning_effort_hint")}>
+                <Select value={draft.model.reasoning_effort} onValueChange={(effort) => setModel({ reasoning_effort: effort as ReasoningEffort })}>
+                  <SelectTrigger id="reasoning_effort" className="w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {REASONING_EFFORTS.map((effort) => (
+                      <SelectItem key={effort} value={effort}>
+                        {t(`settings.model.effort_${effort}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
               <Field id="batch_size" label={t("settings.model.batch_size")} hint={t("settings.model.batch_size_hint")}>
                 <NumberInput id="batch_size" min={1} value={draft.model.batch_size} onChange={(batch_size) => setModel({ batch_size })} />

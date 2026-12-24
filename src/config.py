@@ -15,7 +15,10 @@ from pydantic_settings import (
 from src.models._share import (
     DEFAULT_BATCH_SIZE,
     DEFAULT_LLM_TIMEOUT_SECONDS,
+    DEFAULT_MAX_COMPLETION_TOKENS,
+    DEFAULT_REASONING_EFFORT,
     BaseSchema,
+    ReasoningEffort,
 )
 from src.models.store import (
     DEFAULT_PRIORITY,
@@ -60,6 +63,9 @@ class AgentDefaultsSchema(BaseSchema):
     auto_approve_threshold: int = 95
     # Per LLM request; flex-tier endpoints queue for minutes and need more.
     llm_timeout_seconds: float = Field(default=DEFAULT_LLM_TIMEOUT_SECONDS, gt=0)
+    # Per LLM request, reasoning tokens included.
+    max_completion_tokens: int = Field(default=DEFAULT_MAX_COMPLETION_TOKENS, ge=1)
+    reasoning_effort: ReasoningEffort = DEFAULT_REASONING_EFFORT
 
 
 def _default_limits() -> WorkshopLimitsSchema:

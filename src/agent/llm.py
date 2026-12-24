@@ -14,6 +14,7 @@ from src.agent.prompts import (
     translation_system_blocks,
 )
 from src.agent.transport import LLMClient, LLMStatusError
+from src.models._share import ReasoningEffort
 from src.models.agent import (
     ScoreBatchOutputSchema,
     SystemBlockSchema,
@@ -25,9 +26,8 @@ type TranslationAgent = StructuredAgent[TranslationBatchOutputSchema]
 type ScoringAgent = StructuredAgent[ScoreBatchOutputSchema]
 
 FATAL_LLM_STATUS: Final = frozenset({400, 401, 403, 404})
-MAX_COMPLETION_TOKENS: Final = 4096
 # Requests spent on one prompt while the model answers without a complete tool
-# call, as reasoning models do when they run into MAX_COMPLETION_TOKENS.
+# call, as reasoning models do when they run into `max_completion_tokens`.
 MAX_ASKS: Final = 3
 
 
@@ -47,6 +47,7 @@ def build_translator_llm(
     config: ConfigSchema, client: LLMClient, *, model: str
 ) -> TranslationAgent:
     return _structured_agent(
+        config,
         client,
         model=model,
         temperature=config.translation_temperature,
@@ -59,6 +60,7 @@ def build_tag_validator_llm(
     config: ConfigSchema, client: LLMClient
 ) -> TranslationAgent:
     return _structured_agent(
+        config,
         client,
         model=config.effective_validate_model,
         temperature=config.validate_temperature,
@@ -69,6 +71,7 @@ def build_tag_validator_llm(
 
 def build_scorer_llm(config: ConfigSchema, client: LLMClient) -> ScoringAgent:
     return _structured_agent(
+        config,
         client,
         model=config.effective_scoring_model,
         temperature=config.scoring_temperature,
@@ -78,6 +81,7 @@ def build_scorer_llm(config: ConfigSchema, client: LLMClient) -> ScoringAgent:
 
 
 def _structured_agent[T: BaseModel](
+    config: ConfigSchema,
     client: LLMClient,
     *,
     model: str,
@@ -97,7 +101,7 @@ def _structured_agent[T: BaseModel](
             }
         ],
         "tool_choice": "required",
-        "max_completion_tokens": MAX_COMPLETION_TOKENS,
+        **completion_options(config.max_completion_tokens, config.reasoning_effort),
     }
     if _accepts_temperature(model):
         request["temperature"] = temperature
@@ -138,6 +142,15 @@ def _structured_agent[T: BaseModel](
         )
 
     return ask
+
+
+def completion_options(
+    max_completion_tokens: int, reasoning_effort: ReasoningEffort
+) -> dict[str, Any]:
+    options: dict[str, Any] = {"max_completion_tokens": max_completion_tokens}
+    if reasoning_effort != "default":
+        options["reasoning_effort"] = reasoning_effort
+    return options
 
 
 def _accepts_temperature(model: str) -> bool:

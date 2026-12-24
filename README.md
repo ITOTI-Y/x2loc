@@ -30,11 +30,11 @@ cp configs/weblate.toml configs/weblate.local.toml   # gitignored; holds the cre
 |---|---|
 | top level | `service_token` (bearer token of the HTTP API), `data_root`, `bind_port` |
 | `[weblate]` | API URL, token, project slug, source language |
-| `[agent]` | LLM API key, endpoint URL, model names, batch size, `units_per_request`, auto-approve threshold, `llm_timeout_seconds` |
+| `[agent]` | LLM API key, endpoint URL, model names, batch size, `units_per_request`, auto-approve threshold, `llm_timeout_seconds`, `max_completion_tokens`, `reasoning_effort` |
 | `[steam]` | SteamCMD executable, download root, Steam credentials |
 | `[glossary]` | slugs of the base game, mods, and custom glossary components |
 
-In `[agent]`, `retry_translation_model_name` translates the units that fail the quality gate and falls back to the translation model when empty; `units_per_request` packs several units into one LLM request; `llm_timeout_seconds` limits one request and defaults to 45 s, which flex tier endpoints exceed because they queue requests for minutes.
+In `[agent]`, `retry_translation_model_name` translates the units that fail the quality gate and falls back to the translation model when empty; `units_per_request` packs several units into one LLM request; `llm_timeout_seconds` limits one request and defaults to 45 s, which flex tier endpoints exceed because they queue requests for minutes; `max_completion_tokens` limits the output of one request, reasoning included, and defaults to 16384; `reasoning_effort` is `none`, `minimal` (the default), `low`, `medium` or `high`, and `default` leaves the parameter out for models that reject it.
 
 Every key can be overridden by an environment variable with the `X2LOC_` prefix, with nested keys joined by `__`, for example `X2LOC_WEBLATE__TOKEN`.
 

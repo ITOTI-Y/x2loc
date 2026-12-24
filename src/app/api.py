@@ -24,6 +24,7 @@ from loguru import logger
 from pydantic import ConfigDict, Field
 from sse_starlette import EventSourceResponse
 
+from src.agent.llm import completion_options
 from src.agent.transport import build_llm_http_client
 from src.api.app import job_response
 from src.app.catalog import Coverage, ModEntry, ModProblem, coverage, scan_mods
@@ -250,7 +251,8 @@ async def local_store(
 
 
 async def check_llm(settings: AppSettingsSchema, api_key: str) -> CheckSchema:
-    """Ask the translation model for one token."""
+    """Send the translation model a short prompt with the options of a real request,
+    so a model that rejects one of them fails here and not in a run."""
     model = settings.model
     if not model.translation_model:
         return CheckSchema(ok=False, code="model_not_set")
@@ -265,7 +267,9 @@ async def check_llm(settings: AppSettingsSchema, api_key: str) -> CheckSchema:
                 json={
                     "model": model.translation_model,
                     "messages": [{"role": "user", "content": "ping"}],
-                    "max_tokens": 1,
+                    **completion_options(
+                        model.max_completion_tokens, model.reasoning_effort
+                    ),
                 },
             )
         except HTTPError as exc:
